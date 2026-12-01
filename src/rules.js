@@ -21,7 +21,7 @@ export function classify(label, rules, bankCategory, categories) {
   if (best) return best.categoryId;
   if (bankCategory) {
     const b = normalize(bankCategory);
-    const c = categories.find(c => normalize(c.name) === b);
+    const c = categories.find(c => normalize(c.name) === b) || categories.find(c => (c.aliases || []).some(a => normalize(a) === b));
     if (c) return c.id;
   }
   return null;

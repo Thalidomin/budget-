@@ -16,3 +16,10 @@ test('classify falls back to bank category then null', () => {
   assert.equal(classify('XYZ', [], 'restaurants', cats), 'resto');
   assert.equal(classify('XYZ', [], 'Autre', cats), null);
 });
+test('classify via default aliases', async () => {
+  const { defaultCategories } = await import('../src/defaults.js');
+  const all = defaultCategories();
+  assert.equal(classify('CB LECLERC', [], 'Hypermarché', all), 'courses');
+  assert.equal(classify('PRLV AGENCE', [], 'Loyer', all), 'logement');
+  assert.equal(classify('X', [], 'Cinéma', all), 'loisirs');
+});

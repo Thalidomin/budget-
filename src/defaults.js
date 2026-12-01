@@ -1,25 +1,26 @@
-const C = (id, name, type, icon) => ({ id, name, type, icon });
+// aliases : noms de catégories bancaires qui correspondent à ce poste (import CSV).
+const C = (id, name, type, icon, aliases = []) => ({ id, name, type, icon, aliases });
 
 export function defaultCategories() {
   return [
-    C('salaire', 'Salaire', 'revenu', '💼'),
+    C('salaire', 'Salaire', 'revenu', '💼', ['Salaire', 'Salaires', 'Revenus du travail']),
     C('autres-revenus', 'Autres revenus', 'revenu', '💶'),
-    C('logement', 'Loyer / Crédit immo', 'fixe', '🏠'),
-    C('energie', 'Électricité / Gaz', 'fixe', '⚡'),
-    C('telecom', 'Internet / Mobile', 'fixe', '📶'),
-    C('assurances', 'Assurances', 'fixe', '🛡️'),
-    C('abonnements', 'Abonnements', 'fixe', '🔁'),
-    C('credit', 'Crédit conso', 'fixe', '🏦'),
-    C('impots', 'Impôts', 'fixe', '🧾'),
-    C('courses', 'Courses', 'variable', '🛒'),
-    C('transports', 'Carburant / Transports', 'variable', '🚗'),
-    C('restaurants', 'Restaurants', 'variable', '🍽️'),
-    C('loisirs', 'Loisirs', 'variable', '🎉'),
-    C('sante', 'Santé', 'variable', '🩺'),
-    C('vetements', 'Vêtements', 'variable', '👕'),
-    C('maison', 'Maison', 'variable', '🛠️'),
-    C('cadeaux', 'Cadeaux', 'variable', '🎁'),
+    C('logement', 'Loyer / Crédit immo', 'fixe', '🏠', ['Loyer', 'Logement', 'Crédit immobilier', 'Prêt immobilier']),
+    C('energie', 'Électricité / Gaz', 'fixe', '⚡', ['Électricité', 'Gaz', 'Énergie', 'Eau', 'Électricité / Gaz']),
+    C('telecom', 'Internet / Mobile', 'fixe', '📶', ['Téléphone', 'Internet', 'Téléphonie', 'Mobile', 'Internet / Téléphone']),
+    C('assurances', 'Assurances', 'fixe', '🛡️', ['Assurance', 'Assurances', 'Mutuelle']),
+    C('abonnements', 'Abonnements', 'fixe', '🔁', ['Abonnement', 'Abonnements']),
+    C('credit', 'Crédit conso', 'fixe', '🏦', ['Crédit', 'Crédit consommation', 'Prêt']),
+    C('impots', 'Impôts', 'fixe', '🧾', ['Impôts', 'Impôts et taxes', 'Taxes']),
+    C('courses', 'Courses', 'variable', '🛒', ['Alimentation', 'Supermarché', 'Hypermarché', 'Courses', 'Alimentation / Supermarché']),
+    C('transports', 'Carburant / Transports', 'variable', '🚗', ['Carburant', 'Transport', 'Transports', 'Auto', 'Auto / Moto', 'Péage', 'Parking']),
+    C('restaurants', 'Restaurants', 'variable', '🍽️', ['Restaurant', 'Restaurants', 'Restauration', 'Bars / Restaurants', 'Fast-food']),
+    C('loisirs', 'Loisirs', 'variable', '🎉', ['Loisirs', 'Cinéma', 'Sorties', 'Culture', 'Sport', 'Voyages', 'Vacances']),
+    C('sante', 'Santé', 'variable', '🩺', ['Santé', 'Pharmacie', 'Médecin', 'Frais médicaux']),
+    C('vetements', 'Vêtements', 'variable', '👕', ['Vêtements', 'Habillement', 'Shopping']),
+    C('maison', 'Maison', 'variable', '🛠️', ['Maison', 'Bricolage', 'Ameublement', 'Équipement maison']),
+    C('cadeaux', 'Cadeaux', 'variable', '🎁', ['Cadeaux', 'Dons']),
     C('divers', 'Divers', 'variable', '📦'),
-    C('virement', 'Virement interne', 'virement', '🔄'),
+    C('virement', 'Virement interne', 'virement', '🔄', ['Virement interne', 'Virements internes', 'Épargne']),
   ];
 }
