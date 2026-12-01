@@ -49,3 +49,28 @@ test('unclassified counts in forecast', () => {
   assert.equal(s.unclassified, 300);
   assert.equal(s.totals.forecast, 700);
 });
+
+test('placement: possible de mettre de côté', () => {
+  const c2 = [...cats, { id: 'placement', name: 'Placement', type: 'epargne' }];
+  const plan = { amounts: { salaire: 245000, loyer: 85000, courses: 40000, loisirs: 10000, placement: 50000 }, dueDays: {} };
+  const ops = [
+    { date: '2026-12-01', amount: 245000, categoryId: 'salaire' },
+    { date: '2026-12-07', amount: -13000, categoryId: 'loisirs' },
+    { date: '2026-12-09', amount: -30000, categoryId: 'placement' },
+  ];
+  const s = monthSummary('2026-12', c2, plan, ops);
+  const t = s.totals;
+  assert.equal(t.savablePlanned, 110000);          // 2450 - 850 - 400 - 100
+  assert.equal(t.toLivePlanned, 60000);            // après placement prévu
+  assert.equal(t.savingsPlanned, 50000);
+  assert.equal(t.savingsActual, 30000);
+  assert.equal(t.savableForecast, 107000);         // 2450 - 850 - 400 - 130
+  assert.equal(t.forecast, 57000);                 // après placement (max 500, 300)
+  assert.equal(s.rows.find(r => r.category.id === 'placement').remaining, 20000);
+});
+test('defaults include placement and Épargne maps to it', async () => {
+  const { classify } = await import('../src/rules.js');
+  const all = defaultCategories();
+  assert.ok(all.some(c => c.id === 'placement' && c.type === 'epargne'));
+  assert.equal(classify('VIR LIVRET A', [], 'Épargne', all), 'placement');
+});

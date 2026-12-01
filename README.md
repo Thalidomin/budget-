@@ -22,6 +22,7 @@ L'iPhone ne peut installer une web app que depuis une adresse en `https://`. Le 
 ## Utilisation
 
 - **Cadre** : saisissez vos revenus, vos charges fixes (avec leur jour de prélèvement) et vos enveloppes. Le cadre est recopié automatiquement le mois suivant.
+- **Placement** : dans le Cadre, la ligne « Possible de mettre de côté » indique ce qu'il reste une fois les charges fixes et les enveloppes prévues. Indiquez dans « Placement » combien vous comptez mettre de côté, puis rangez vos virements vers le livret dans ce poste pour suivre ce qui a vraiment été placé.
 - **+** : saisie rapide d'une dépense ou d'une rentrée.
 - **Mois** : pour chaque poste, ce qui était prévu, ce qui est dépensé et ce qu'il reste, avec la prévision de fin de mois. Touchez un poste pour voir ses opérations.
 - **Réglages → Importer un relevé** : dans l'appli ou le site Banque Populaire, exportez vos opérations au format **CSV**, puis choisissez le fichier. L'aperçu signale les doublons (opérations déjà importées ou déjà saisies à la main). Quand vous classez une opération importée, l'appli propose de retenir la règle pour les prochaines fois.

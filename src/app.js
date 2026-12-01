@@ -16,7 +16,7 @@ const monthLabel = (m) => { const [y, mm] = m.split('-'); const s = `${MONTHS[+m
 const dayLabel = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 const shortDate = (iso) => iso.slice(8, 10) + '/' + iso.slice(5, 7);
 const euroInput = (cents) => cents ? (cents / 100).toFixed(2).replace('.', ',').replace(/,00$/, '') : '';
-const TYPES = { revenu: 'Revenus', fixe: 'Charges fixes', variable: 'Dépenses variables', virement: 'Virements internes' };
+const TYPES = { revenu: 'Revenus', fixe: 'Charges fixes', variable: 'Dépenses variables', epargne: 'Placement', virement: 'Virements internes' };
 
 // ---------- état ----------
 const state = {
@@ -111,7 +111,7 @@ function backupReminder() {
 
 function bar(actual, planned, kind) {
   const ratio = planned > 0 ? Math.min(actual / planned, 1) : (actual > 0 ? 1 : 0);
-  const over = kind !== 'revenu' && actual > planned;
+  const over = (kind === 'fixe' || kind === 'variable') && actual > planned;
   return `<div class="bar ${over ? 'over' : ''} ${kind}"><span style="width:${(ratio * 100).toFixed(1)}%"></span></div>`;
 }
 
@@ -122,6 +122,8 @@ function rowHtml(r) {
     right = r.status === 'passé'
       ? `<span class="badge ok">✓ passé</span>`
       : `<span class="badge">à venir${r.dueDay ? ` (le ${r.dueDay})` : ''}</span>`;
+  } else if (c.type === 'epargne') {
+    right = r.planned > 0 && r.actual >= r.planned ? `<span class="badge ok">✓ mis de côté</span>` : `<span class="muted">à placer ${formatEuros(Math.max(r.planned - r.actual, 0))}</span>`;
   } else if (c.type === 'revenu') {
     right = r.actual >= r.planned && r.planned > 0 ? `<span class="badge ok">✓ reçu</span>` : `<span class="muted">attendu ${formatEuros(Math.max(r.planned - r.actual, 0))}</span>`;
   } else {
@@ -142,7 +144,7 @@ function renderMois() {
   const s = monthSummary(state.month, state.categories, plan, state.operations);
   const t = s.totals;
   const hasPlan = Object.values(plan.amounts || {}).some(v => v > 0);
-  const sections = ['revenu', 'fixe', 'variable'].map(type => {
+  const sections = ['revenu', 'fixe', 'variable', 'epargne'].map(type => {
     const rows = s.rows.filter(r => r.category.type === type && (r.planned > 0 || r.actual !== 0));
     if (!rows.length) return '';
     return `<section class="card"><h2>${TYPES[type]}</h2>${rows.map(rowHtml).join('')}</section>`;
@@ -152,7 +154,8 @@ function renderMois() {
   <section class="summary">
     <div><span class="label">Revenus</span><strong>${formatEuros(t.incomeActual)}</strong><span class="muted">/ ${formatEuros(t.incomePlanned)}</span></div>
     <div><span class="label">Dépensé</span><strong>${formatEuros(t.fixedActual + t.variableActual + Math.max(s.unclassified, 0))}</strong><span class="muted">/ ${formatEuros(t.fixedPlanned + t.variablePlanned)}</span></div>
-    <div class="wide ${t.forecast < 0 ? 'neg-bg' : 'pos-bg'}"><span class="label">Prévision de fin de mois</span><strong>${t.forecast >= 0 ? '+' : ''}${formatEuros(t.forecast)}</strong></div>
+    <div class="${t.savableForecast < 0 ? 'neg-bg' : 'pos-bg'}"><span class="label">Possible de mettre de côté</span><strong>${formatEuros(t.savableForecast)}</strong><span class="muted">prévu au cadre : ${formatEuros(t.savablePlanned)}</span></div>
+    <div class="${t.forecast < 0 ? 'neg-bg' : ''}"><span class="label">Reste en fin de mois</span><strong>${t.forecast >= 0 ? '+' : ''}${formatEuros(t.forecast)}</strong><span class="muted">après placement${t.savingsPlanned || t.savingsActual ? ` (${formatEuros(Math.max(t.savingsPlanned, t.savingsActual))})` : ''}</span></div>
   </section>
   ${s.unclassified !== 0 ? `<button class="banner warn" data-action="show-unclassified">${formatEuros(Math.abs(s.unclassified))} d’opérations à classer →</button>` : ''}
   ${hasPlan ? '' : `<div class="empty"><p>Commencez par définir votre cadre : vos revenus, vos charges fixes et vos enveloppes du mois.</p><button class="btn" data-action="tab" data-tab="cadre">Définir mon cadre</button></div>`}
@@ -212,7 +215,7 @@ function editOp(existing) {
   const usage = usageCounts();
 
   const grid = () => {
-    const relevant = sign === 'out' ? ['variable', 'fixe'] : ['revenu'];
+    const relevant = sign === 'out' ? ['variable', 'fixe', 'epargne'] : ['revenu'];
     const cats = [...state.categories].sort((a, b) => {
       const rank = (t) => { const i = relevant.indexOf(t); return i < 0 ? 9 : i; };
       const ra = rank(a.type), rb = rank(b.type);
@@ -292,7 +295,7 @@ async function offerRule(op) {
 // ---------- écran Cadre ----------
 function renderCadre() {
   const plan = currentPlan();
-  const sections = ['revenu', 'fixe', 'variable'].map(type => {
+  const sections = ['revenu', 'fixe', 'variable', 'epargne'].map(type => {
     const cats = state.categories.filter(c => c.type === type);
     return `<section class="card"><h2>${TYPES[type]}</h2>
       ${cats.map(c => `<div class="plan-row">
@@ -311,11 +314,14 @@ function renderCadre() {
 
 function cadreTotals(plan) {
   const sum = (type) => state.categories.filter(c => c.type === type).reduce((s, c) => s + (plan.amounts[c.id] || 0), 0);
-  const inc = sum('revenu'), fix = sum('fixe'), vari = sum('variable'), rest = inc - fix - vari;
+  const inc = sum('revenu'), fix = sum('fixe'), vari = sum('variable'), save = sum('epargne');
+  const savable = inc - fix - vari, rest = savable - save;
   return `<div><span class="label">Revenus</span><strong>${formatEuros(inc)}</strong></div>
     <div><span class="label">Charges fixes</span><strong>${formatEuros(fix)}</strong><span class="muted">${inc ? Math.round(fix / inc * 100) + ' % des revenus' : ''}</span></div>
     <div><span class="label">Enveloppes</span><strong>${formatEuros(vari)}</strong></div>
-    <div class="${rest < 0 ? 'neg-bg' : 'pos-bg'}"><span class="label">Reste à répartir</span><strong>${formatEuros(rest)}</strong></div>`;
+    <div class="${savable < 0 ? 'neg-bg' : 'pos-bg'}"><span class="label">Possible de mettre de côté</span><strong>${formatEuros(savable)}</strong><span class="muted">${inc && savable > 0 ? Math.round(savable / inc * 100) + ' % des revenus' : ''}</span></div>
+    <div><span class="label">Placement prévu</span><strong>${formatEuros(save)}</strong></div>
+    <div class="${rest < 0 ? 'neg-bg' : ''}"><span class="label">Reste non affecté</span><strong>${formatEuros(rest)}</strong></div>`;
 }
 
 let cadrePlan = null;
@@ -365,7 +371,7 @@ function renderReglages() {
   </section>
   <section class="card">
     <h2 class="pad-h">Postes</h2>
-    ${['revenu', 'fixe', 'variable', 'virement'].map(t => `<h3 class="sub-h">${TYPES[t]}</h3>${byType(t)}`).join('')}
+    ${['revenu', 'fixe', 'variable', 'epargne', 'virement'].map(t => `<h3 class="sub-h">${TYPES[t]}</h3>${byType(t)}`).join('')}
     <button class="row add" data-action="add-cat">＋ Ajouter un poste</button>
   </section>
   <section class="card">
@@ -596,6 +602,18 @@ document.addEventListener('change', async (e) => {
 $('#sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') closeSheet(); });
 
 // ---------- démarrage ----------
+// Ajoute aux installations existantes ce qui est apparu dans une version ultérieure.
+async function migrate() {
+  if (!state.categories.some(c => c.type === 'epargne')) {
+    const def = defaultCategories().find(c => c.id === 'placement');
+    const after = state.categories.filter(c => c.type === 'variable').reduce((m, c) => Math.max(m, c.order ?? 0), 0);
+    await save('categories', { ...def, id: cat('placement') ? uid() : 'placement', order: after + 0.5 });
+    state.categories.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  }
+  const vir = cat('virement');
+  if (vir?.aliases?.includes('Épargne')) await save('categories', { ...vir, aliases: vir.aliases.filter(a => a !== 'Épargne') });
+}
+
 async function init() {
   try {
     await load();
@@ -604,6 +622,7 @@ async function init() {
       state.categories.sort((a, b) => a.order - b.order);
     }
     if (!state.accounts.length) await save('accounts', { id: uid(), name: 'Compte courant' });
+    await migrate();
     render();
   } catch (err) {
     $('#view').innerHTML = `<div class="empty"><p>Impossible d’ouvrir le stockage local : ${esc(err?.message || err)}</p></div>`;

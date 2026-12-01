@@ -21,6 +21,7 @@ export function defaultCategories() {
     C('maison', 'Maison', 'variable', '🛠️', ['Maison', 'Bricolage', 'Ameublement', 'Équipement maison']),
     C('cadeaux', 'Cadeaux', 'variable', '🎁', ['Cadeaux', 'Dons']),
     C('divers', 'Divers', 'variable', '📦'),
-    C('virement', 'Virement interne', 'virement', '🔄', ['Virement interne', 'Virements internes', 'Épargne']),
+    C('placement', 'Placement', 'epargne', '🐷', ['Épargne', 'Placement', 'Placements', 'Livret', 'Assurance vie']),
+    C('virement', 'Virement interne', 'virement', '🔄', ['Virement interne', 'Virements internes']),
   ];
 }

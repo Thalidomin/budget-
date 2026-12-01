@@ -25,10 +25,11 @@ export function monthSummary(month, categories, plan, operations) {
     sums.set(c.id, (sums.get(c.id) || 0) + op.amount);
     counts.set(c.id, (counts.get(c.id) || 0) + 1);
   }
-  const t = { incomePlanned: 0, incomeActual: 0, fixedPlanned: 0, fixedActual: 0, variablePlanned: 0, variableActual: 0, toLivePlanned: 0, forecast: 0 };
+  const t = { incomePlanned: 0, incomeActual: 0, fixedPlanned: 0, fixedActual: 0, variablePlanned: 0, variableActual: 0, savingsPlanned: 0, savingsActual: 0, savablePlanned: 0, toLivePlanned: 0, savableForecast: 0, forecast: 0 };
+  let savingsWorst = 0;
   const rows = [];
   for (const c of categories) {
-    if (!['revenu', 'fixe', 'variable'].includes(c.type)) continue;
+    if (!['revenu', 'fixe', 'variable', 'epargne'].includes(c.type)) continue;
     const planned = plan?.amounts?.[c.id] || 0;
     const net = sums.get(c.id) || 0;
     const actual = c.type === 'revenu' ? net : -net;
@@ -40,13 +41,18 @@ export function monthSummary(month, categories, plan, operations) {
     rows.push(row);
     const worst = Math.max(planned, actual);
     if (c.type === 'revenu') { t.incomePlanned += planned; t.incomeActual += actual; t.forecast += worst; }
+    else if (c.type === 'epargne') { t.savingsPlanned += planned; t.savingsActual += actual; savingsWorst += worst; }
     else {
       t.forecast -= worst;
       if (c.type === 'fixe') { t.fixedPlanned += planned; t.fixedActual += actual; }
       else { t.variablePlanned += planned; t.variableActual += actual; }
     }
   }
-  t.toLivePlanned = t.incomePlanned - t.fixedPlanned - t.variablePlanned;
+  // « Possible de mettre de côté » = ce qui reste avant placement ; forecast = après placement.
+  t.savablePlanned = t.incomePlanned - t.fixedPlanned - t.variablePlanned;
+  t.toLivePlanned = t.savablePlanned - t.savingsPlanned;
   t.forecast += unclassifiedNet;
+  t.savableForecast = t.forecast;
+  t.forecast -= savingsWorst;
   return { rows, totals: t, unclassified: 0 - unclassifiedNet };
 }
