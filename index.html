@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Budget</title>
   <meta name="description" content="Planifier son budget mensuel et le comparer au réel.">
-  <meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#111317" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -19,11 +19,10 @@
 <body>
   <main id="view"></main>
   <nav class="tabbar">
-    <button data-action="tab" data-tab="mois"><span>📊</span>Mois</button>
-    <button data-action="tab" data-tab="operations"><span>📋</span>Opérations</button>
-    <button class="fab" data-action="new-op" aria-label="Ajouter une opération">+</button>
-    <button data-action="tab" data-tab="cadre"><span>🎯</span>Cadre</button>
-    <button data-action="tab" data-tab="reglages"><span>⚙️</span>Réglages</button>
+    <button data-action="tab" data-tab="mois"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Mois</span></button>
+    <button data-action="tab" data-tab="operations"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4" cy="6" r="1.2"/><circle cx="4" cy="12" r="1.2"/><circle cx="4" cy="18" r="1.2"/></svg><span>Opérations</span></button>
+    <button data-action="tab" data-tab="cadre"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg><span>Cadre</span></button>
+    <button data-action="tab" data-tab="reglages"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>Réglages</span></button>
   </nav>
   <dialog id="sheet"></dialog>
   <div id="toast" role="status" aria-live="polite"></div>

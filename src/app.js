@@ -77,19 +77,33 @@ function toast(msg) {
 
 function openSheet(html, onMount) {
   const d = $('#sheet');
-  d.innerHTML = `<div class="sheet-body">${html}</div>`;
+  d.innerHTML = `<div class="grabber"></div><div class="sheet-body">${html}</div>`;
   if (!d.open) d.showModal();
   onMount?.(d);
 }
 const closeSheet = () => $('#sheet').close();
 
-function monthNav() {
-  return `<div class="month-nav">
-    <button class="icon-btn" data-action="month" data-delta="-1" aria-label="Mois précédent">‹</button>
-    <h1>${monthLabel(state.month)}</h1>
-    <button class="icon-btn" data-action="month" data-delta="1" aria-label="Mois suivant">›</button>
-  </div>`;
+const ICONS = {
+  left: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+  right: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+};
+const plusBtn = `<button class="nav-btn plus" data-action="new-op" aria-label="Ajouter une opération">${ICONS.plus}</button>`;
+
+function navBar(title, withMonth = true) {
+  const isCurrent = state.month === monthOf(todayIso());
+  return `<header class="navbar">
+    <div class="nav-actions">
+      ${withMonth ? `<button class="nav-btn" data-action="month" data-delta="-1" aria-label="Mois précédent">${ICONS.left}</button>
+      <button class="nav-btn" data-action="month" data-delta="1" aria-label="Mois suivant">${ICONS.right}</button>
+      ${isCurrent ? '' : '<button class="nav-text" data-action="today">Aujourd\u2019hui</button>'}` : ''}
+      <span class="spacer"></span>
+      ${plusBtn}
+    </div>
+    <h1 class="large-title">${title}</h1>
+  </header>`;
 }
+const monthNav = () => navBar(monthLabel(state.month));
 
 function render() {
   document.querySelectorAll('.tabbar [data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
@@ -130,11 +144,11 @@ function rowHtml(r) {
     right = r.remaining >= 0 ? `<span class="muted">reste ${formatEuros(r.remaining)}</span>` : `<span class="neg">dépassé de ${formatEuros(-r.remaining)}</span>`;
   }
   return `<button class="row" data-action="show-cat" data-id="${esc(c.id)}">
-    <span class="ico">${esc(c.icon || '•')}</span>
+    <span class="ico t-${c.type}">${esc(c.icon || '•')}</span>
     <span class="grow">
-      <span class="line"><span class="name">${esc(c.name)}</span><span class="amounts">${formatEuros(r.actual)} <span class="muted">/ ${formatEuros(r.planned)}</span></span></span>
+      <span class="line"><span class="name">${esc(c.name)}</span><span class="amounts">${formatEuros(r.actual)}</span></span>
       ${c.type === 'fixe' ? '' : bar(r.actual, r.planned, c.type)}
-      <span class="line sub">${right}</span>
+      <span class="line sub">${right}<span class="muted">sur ${formatEuros(r.planned)}</span></span>
     </span>
   </button>`;
 }
@@ -147,7 +161,7 @@ function renderMois() {
   const sections = ['revenu', 'fixe', 'variable', 'epargne'].map(type => {
     const rows = s.rows.filter(r => r.category.type === type && (r.planned > 0 || r.actual !== 0));
     if (!rows.length) return '';
-    return `<section class="card"><h2>${TYPES[type]}</h2>${rows.map(rowHtml).join('')}</section>`;
+    return `<h2 class="group-h">${TYPES[type]}</h2><section class="card">${rows.map(rowHtml).join('')}</section>`;
   }).join('');
   return `${monthNav()}
   ${backupReminder()}
@@ -180,7 +194,7 @@ function renderOperations() {
     <div class="card">${items.map(o => {
       const c = cat(o.categoryId);
       return `<button class="row op" data-action="edit-op" data-id="${esc(o.id)}">
-        <span class="ico">${c ? esc(c.icon) : '❓'}</span>
+        <span class="ico t-${c ? c.type : 'none'}">${c ? esc(c.icon) : '❓'}</span>
         <span class="grow"><span class="name">${esc(o.label || (c ? c.name : 'Sans libellé'))}</span>
         <span class="sub muted">${c ? esc(c.name) : '<span class="tag">à classer</span>'}${state.accounts.length > 1 ? ' · ' + esc(account(o.account)?.name || '') : ''}${o.source === 'import' ? ' · relevé' : ''}</span></span>
         <span class="amt ${o.amount < 0 ? '' : 'pos'}">${formatEuros(o.amount)}</span>
@@ -297,9 +311,9 @@ function renderCadre() {
   const plan = currentPlan();
   const sections = ['revenu', 'fixe', 'variable', 'epargne'].map(type => {
     const cats = state.categories.filter(c => c.type === type);
-    return `<section class="card"><h2>${TYPES[type]}</h2>
+    return `<h2 class="group-h">${TYPES[type]}</h2><section class="card">
       ${cats.map(c => `<div class="plan-row">
-        <span class="ico">${esc(c.icon)}</span><span class="grow name">${esc(c.name)}</span>
+        <span class="ico t-${c.type}">${esc(c.icon)}</span><span class="grow name">${esc(c.name)}</span>
         ${type === 'fixe' ? `<input class="day" data-day="${esc(c.id)}" inputmode="numeric" placeholder="jour" value="${esc(plan.dueDays?.[c.id] || '')}" aria-label="Jour de prélèvement">` : ''}
         <input class="money" data-amt="${esc(c.id)}" inputmode="decimal" placeholder="0" value="${esc(euroInput(plan.amounts?.[c.id] || 0))}" aria-label="Montant prévu ${esc(c.name)}"><span class="unit">€</span>
       </div>`).join('')}
@@ -348,36 +362,33 @@ document.addEventListener('input', (e) => {
 function renderReglages() {
   const last = state.meta.lastBackup;
   const byType = (type) => state.categories.filter(c => c.type === type).map(c => `<div class="row static">
-      <span class="ico">${esc(c.icon)}</span><span class="grow name">${esc(c.name)}</span>
+      <span class="ico t-${c.type}">${esc(c.icon)}</span><span class="grow name">${esc(c.name)}</span>
       <button class="link" data-action="rename-cat" data-id="${esc(c.id)}">Modifier</button>
     </div>`).join('');
-  return `<h1 class="page-title">Réglages</h1>
+  return `${navBar('Réglages', false)}
+  <h2 class="group-h">Importer un relevé</h2>
   <section class="card pad">
-    <h2>Importer un relevé</h2>
     <p class="muted small">Dans l’appli ou le site Banque Populaire, exportez vos opérations au format CSV, puis choisissez le fichier ici (app Fichiers).</p>
     ${state.accounts.length > 1 ? `<label>Compte<select id="import-account">${state.accounts.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')}</select></label>` : ''}
     <label class="btn full file">Choisir un fichier CSV<input type="file" id="import-file" accept=".csv,text/csv,text/comma-separated-values,application/vnd.ms-excel,text/plain"></label>
   </section>
+  <h2 class="group-h">Sauvegarde</h2>
   <section class="card pad">
-    <h2>Sauvegarde</h2>
     <p class="muted small">Vos données sont uniquement sur cet iPhone. Si vous supprimez l’appli, elles sont perdues : sauvegardez régulièrement dans Fichiers ou iCloud Drive.<br>${last ? `Dernière sauvegarde : ${shortDate(last)}/${last.slice(0, 4)}` : 'Aucune sauvegarde pour l’instant.'}</p>
     <button class="btn full" data-action="export">Exporter une sauvegarde</button>
     <label class="btn full secondary file">Restaurer une sauvegarde<input type="file" id="restore-file" accept=".json,application/json"></label>
   </section>
+  <h2 class="group-h">Comptes</h2>
   <section class="card">
-    <h2 class="pad-h">Comptes</h2>
-    ${state.accounts.map(a => `<div class="row static"><span class="ico">🏦</span><span class="grow name">${esc(a.name)}</span><button class="link" data-action="rename-account" data-id="${esc(a.id)}">Renommer</button></div>`).join('')}
-    <button class="row add" data-action="add-account">＋ Ajouter un compte</button>
+    ${state.accounts.map(a => `<div class="row static"><span class="ico t-compte">🏦</span><span class="grow name">${esc(a.name)}</span><button class="link" data-action="rename-account" data-id="${esc(a.id)}">Renommer</button></div>`).join('')}
+    <button class="row add" data-action="add-account">Ajouter un compte</button>
   </section>
+  ${['revenu', 'fixe', 'variable', 'epargne', 'virement'].map(t => `<h2 class="group-h">Postes · ${TYPES[t]}</h2><section class="card">${byType(t)}</section>`).join('')}
+  <section class="card"><button class="row add" data-action="add-cat">Ajouter un poste</button></section>
+  <h2 class="group-h">Règles de classement</h2>
   <section class="card">
-    <h2 class="pad-h">Postes</h2>
-    ${['revenu', 'fixe', 'variable', 'epargne', 'virement'].map(t => `<h3 class="sub-h">${TYPES[t]}</h3>${byType(t)}`).join('')}
-    <button class="row add" data-action="add-cat">＋ Ajouter un poste</button>
-  </section>
-  <section class="card">
-    <h2 class="pad-h">Règles de classement</h2>
     ${state.rules.length ? [...state.rules].sort((a, b) => a.pattern.localeCompare(b.pattern)).map(r => `<div class="row static"><span class="grow"><span class="name">${esc(r.pattern)}</span><span class="sub muted">→ ${esc(cat(r.categoryId)?.name || 'poste supprimé')}</span></span><button class="link danger" data-action="del-rule" data-id="${esc(r.id)}">Supprimer</button></div>`).join('')
-      : '<p class="muted small pad-h">Les règles se créent quand vous classez une opération importée.</p>'}
+      : '<p class="muted small pad">Les règles se créent quand vous classez une opération importée.</p>'}
   </section>
   <p class="muted center small">Budget · données stockées uniquement sur cet appareil</p>`;
 }
@@ -553,6 +564,7 @@ async function restoreBackup(file) {
 // ---------- événements ----------
 const actions = {
   month: (el) => { state.month = addMonths(state.month, +el.dataset.delta); render(); },
+  today: () => { state.month = monthOf(todayIso()); render(); },
   tab: (el) => { state.tab = el.dataset.tab; if (state.tab === 'operations') state.filter = { cat: 'all', account: 'all' }; render(); window.scrollTo(0, 0); },
   'show-cat': (el) => { state.tab = 'operations'; state.filter = { cat: el.dataset.id, account: 'all' }; render(); window.scrollTo(0, 0); },
   'show-unclassified': () => { state.tab = 'operations'; state.filter = { cat: 'none', account: 'all' }; render(); window.scrollTo(0, 0); },
