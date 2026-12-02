@@ -1,6 +1,6 @@
 // Met le code de l'appli en cache pour qu'elle fonctionne hors connexion.
 // Les données (IndexedDB) ne passent jamais par ici.
-const CACHE = 'budget-v3';
+const CACHE = 'budget-v4';
 const FILES = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
   'src/app.js', 'src/db.js', 'src/money.js', 'src/csv.js', 'src/dedupe.js', 'src/rules.js', 'src/budget.js', 'src/defaults.js', 'src/backup.js',
